@@ -2,6 +2,7 @@ import mongoose, { Document, Schema, Types } from "mongoose";
 
 export type LeadSourceProvider =
   | "facebook_lead_ads"
+  | "instagram"
   | "google_forms"
   | "google_calendar"
   | "google_tasks";
@@ -35,6 +36,7 @@ const leadSourceConnectionSchema = new Schema<ILeadSourceConnection>(
       type: String,
       enum: [
         "facebook_lead_ads",
+        "instagram",
         "google_forms",
         "google_calendar",
         "google_tasks",

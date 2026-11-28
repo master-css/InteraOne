@@ -41,6 +41,52 @@ export const channelsSchema = {
     }),
   }),
 
+  createFacebookMessengerChannel: Joi.object({
+    name: Joi.string().min(2).max(100).required(),
+    pageAccessToken: Joi.string().required().messages({
+      "string.empty": "Facebook Page Access Token is required",
+    }),
+    pageId: Joi.string().required().messages({
+      "string.empty": "Facebook Page ID is required",
+    }),
+    pageName: Joi.string().allow("").optional(),
+    appSecret: Joi.string().required().messages({
+      "string.empty": "Facebook App Secret is required",
+    }),
+  }),
+
+  createInstagramDmChannel: Joi.object({
+    name: Joi.string().min(2).max(100).required(),
+    instagramAccountId: Joi.string().required().messages({
+      "string.empty": "Instagram Business Account ID is required",
+    }),
+    pageId: Joi.string().required().messages({
+      "string.empty": "Facebook Page ID is required",
+    }),
+    pageAccessToken: Joi.string().required().messages({
+      "string.empty": "Page Access Token is required",
+    }),
+    username: Joi.string().allow("").optional(),
+    appSecret: Joi.string().required().messages({
+      "string.empty": "Facebook App Secret is required",
+    }),
+  }),
+
+  createLinkedInChannel: Joi.object({
+    name: Joi.string().min(2).max(100).required(),
+    memberUrn: Joi.string().required().messages({
+      "string.empty": "LinkedIn Member URN is required",
+    }),
+    accessToken: Joi.string().required().messages({
+      "string.empty": "LinkedIn Access Token is required",
+    }),
+    pageUrn: Joi.string().allow("").optional(),
+    memberName: Joi.string().allow("").optional(),
+    appSecret: Joi.string().required().messages({
+      "string.empty": "LinkedIn App Secret is required",
+    }),
+  }),
+
   channelParams: Joi.object({
     channelId: Joi.string().required(),
   }),

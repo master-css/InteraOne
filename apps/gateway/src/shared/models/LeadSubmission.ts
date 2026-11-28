@@ -1,5 +1,5 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
-type LeadSubmissionProvider = "facebook_lead_ads" | "google_forms";
+type LeadSubmissionProvider = "facebook_lead_ads" | "instagram" | "google_forms";
 
 export type LeadSubmissionStatus =
   | "received"
@@ -49,7 +49,7 @@ const leadSubmissionSchema = new Schema<ILeadSubmission>(
     },
     provider: {
       type: String,
-      enum: ["facebook_lead_ads", "google_forms"],
+      enum: ["facebook_lead_ads", "instagram", "google_forms"],
       required: true,
     },
     externalSubmissionId: { type: String, required: true, trim: true },

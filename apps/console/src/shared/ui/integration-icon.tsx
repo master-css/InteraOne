@@ -1,16 +1,41 @@
+import facebookIcon from "@/assets/icons/facebook.png";
+import instagramIcon from "@/assets/icons/instagram.png";
+
 interface IntegrationIconProps {
   className?: string;
 }
 
+const ICON_SIZE = 36;
+
 export function FacebookLogo({ className = "" }: IntegrationIconProps) {
   return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      <circle cx="24" cy="24" r="22" fill="#1877F2" />
-      <path
-        fill="#fff"
-        d="M32.6 30.4 33.7 24h-6.1v-4.2c0-1.8.9-3.5 3.6-3.5H34v-5.5s-2.5-.4-4.9-.4c-5 0-8.3 3-8.3 8.6v5h-5.6v6.4h5.6V46a22.4 22.4 0 0 0 6.8 0V30.4h5Z"
-      />
-    </svg>
+    <img
+      src={facebookIcon}
+      alt="Facebook"
+      role="img"
+      aria-hidden="true"
+      className={`size-${ICON_SIZE} ${className}`}
+      width={ICON_SIZE}
+      height={ICON_SIZE}
+      loading="eager"
+      decoding="async"
+    />
+  );
+}
+
+export function InstagramLogo({ className = "" }: IntegrationIconProps) {
+  return (
+    <img
+      src={instagramIcon}
+      alt="Instagram"
+      role="img"
+      aria-hidden="true"
+      className={`size-${ICON_SIZE} ${className}`}
+      width={ICON_SIZE}
+      height={ICON_SIZE}
+      loading="eager"
+      decoding="async"
+    />
   );
 }
 

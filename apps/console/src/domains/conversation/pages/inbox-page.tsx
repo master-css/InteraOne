@@ -19,6 +19,9 @@ import {
 import {
   AllChannelsIcon,
   EmailIcon,
+  FacebookMessengerIcon,
+  InstagramDmIcon,
+  LinkedInIcon,
   TelegramIcon,
   WebIcon,
   WhatsAppIcon,
@@ -88,6 +91,30 @@ const CHANNEL_FILTERS: {
       "bg-sky-100 dark:bg-sky-900/40 ring-1 ring-sky-300 dark:ring-sky-700",
     inactiveClass: "hover:bg-sky-50 dark:hover:bg-sky-900/20",
   },
+  {
+    id: "facebook_messenger",
+    label: "Facebook",
+    icon: FacebookMessengerIcon,
+    activeClass:
+      "bg-blue-100 dark:bg-blue-900/40 ring-1 ring-blue-300 dark:ring-blue-700",
+    inactiveClass: "hover:bg-blue-50 dark:hover:bg-blue-900/20",
+  },
+  {
+    id: "instagram_dm",
+    label: "Instagram",
+    icon: InstagramDmIcon,
+    activeClass:
+      "bg-purple-100 dark:bg-purple-900/40 ring-1 ring-purple-300 dark:ring-purple-700",
+    inactiveClass: "hover:bg-purple-50 dark:hover:bg-purple-900/20",
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    icon: LinkedInIcon,
+    activeClass:
+      "bg-blue-100 dark:bg-blue-900/40 ring-1 ring-blue-300 dark:ring-blue-700",
+    inactiveClass: "hover:bg-blue-50 dark:hover:bg-blue-900/20",
+  },
 ];
 
 const getChannelValue = (conv: ConversationListItem) =>
@@ -122,6 +149,27 @@ const getChannelDisplay = (channel: string) => {
       label: "Telegram",
       Icon: TelegramIcon,
       className: "text-sky-500 dark:text-sky-400",
+    };
+  }
+  if (channel.includes("facebook_messenger")) {
+    return {
+      label: "Facebook",
+      Icon: FacebookMessengerIcon,
+      className: "text-blue-500 dark:text-blue-400",
+    };
+  }
+  if (channel.includes("instagram_dm")) {
+    return {
+      label: "Instagram",
+      Icon: InstagramDmIcon,
+      className: "text-purple-500 dark:text-purple-400",
+    };
+  }
+  if (channel.includes("linkedin")) {
+    return {
+      label: "LinkedIn",
+      Icon: LinkedInIcon,
+      className: "text-blue-500 dark:text-blue-400",
     };
   }
 

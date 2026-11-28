@@ -264,6 +264,65 @@ export class LeadSourcesController {
     }
   }
 
+  // Starts Instagram OAuth for the authenticated organization administrator.
+  static async beginInstagramOAuth(req: Request, res: Response) {
+    try {
+      const auth = (req as AuthenticatedRequest).user;
+      const result = await service.beginInstagramOAuth(
+        auth.activeOrganizationId,
+        auth.userId,
+      );
+      return sendResponse(
+        res,
+        200,
+        true,
+        "Instagram authorization URL created",
+        result,
+      );
+    } catch (error) {
+      return sendError(
+        res,
+        400,
+        error instanceof Error
+          ? error.message
+          : "Could not start Instagram OAuth",
+      );
+    }
+  }
+
+  // Handles the Instagram OAuth callback and redirects with connected account results.
+  static async completeInstagramOAuth(req: Request, res: Response) {
+    const fallback = `${config.app.clientUrl}/dashboard/integrations`;
+    try {
+      const code = String(req.query.code || "");
+      const state = String(req.query.state || "");
+      if (!code || !state) {
+        return res.redirect(
+          `${fallback}?instagram=error&reason=missing_oauth_parameters`,
+        );
+      }
+      const result = await service.completeInstagramOAuth(code, state);
+      const redirect = new URL(result.redirectUri);
+      redirect.searchParams.set("instagram", "connected");
+      redirect.searchParams.set("accounts", String(result.connected.length));
+      if (result.errors.length) {
+        redirect.searchParams.set("warnings", String(result.errors.length));
+      }
+      return res.redirect(redirect.toString());
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unknown Instagram OAuth error";
+      logger.error("[LeadSources] Instagram OAuth callback failed", {
+        error: message,
+      });
+      const redirect = new URL(fallback);
+      redirect.searchParams.set("instagram", "error");
+      redirect.searchParams.set("reason", "connection_failed");
+      redirect.searchParams.set("message", message.slice(0, 240));
+      return res.redirect(redirect.toString());
+    }
+  }
+
   // Completes Meta’s webhook verification challenge for the configured verify token.
   static async verifyFacebookWebhook(req: Request, res: Response) {
     const mode = req.query["hub.mode"];

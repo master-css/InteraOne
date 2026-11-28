@@ -25,6 +25,32 @@ export interface CreateTelegramChannelPayload {
   botToken: string;
 }
 
+export interface CreateFacebookMessengerChannelPayload {
+  name: string;
+  pageAccessToken: string;
+  pageId: string;
+  pageName?: string;
+  appSecret: string;
+}
+
+export interface CreateInstagramDmChannelPayload {
+  name: string;
+  instagramAccountId: string;
+  pageId: string;
+  pageAccessToken: string;
+  username?: string;
+  appSecret: string;
+}
+
+export interface CreateLinkedInChannelPayload {
+  name: string;
+  memberUrn: string;
+  accessToken: string;
+  pageUrn?: string;
+  memberName?: string;
+  appSecret: string;
+}
+
 export const channelsApi = {
   /** List all channels for the active org */
   listChannels: () => apiClient.get<ChannelListResponse>("/channels"),
@@ -40,6 +66,18 @@ export const channelsApi = {
   /** Create + provision the Telegram channel */
   createTelegramChannel: (payload: CreateTelegramChannelPayload) =>
     apiClient.post<ChannelResponse>("/channels/telegram", payload),
+
+  /** Create + provision the Facebook Messenger channel */
+  createFacebookMessengerChannel: (payload: CreateFacebookMessengerChannelPayload) =>
+    apiClient.post<ChannelResponse>("/channels/facebook-messenger", payload),
+
+  /** Create + provision the Instagram DM channel */
+  createInstagramDmChannel: (payload: CreateInstagramDmChannelPayload) =>
+    apiClient.post<ChannelResponse>("/channels/instagram-dm", payload),
+
+  /** Create + provision the LinkedIn channel */
+  createLinkedInChannel: (payload: CreateLinkedInChannelPayload) =>
+    apiClient.post<ChannelResponse>("/channels/linkedin", payload),
 
   /** Re-trigger Resend/SES domain verification */
   verifyChannel: (channelId: string) =>
@@ -62,6 +100,12 @@ export const channelsApi = {
       success: boolean;
       data: { authorizationUrl: string };
     }>("/lead-sources/facebook/connect"),
+
+  beginInstagramOAuth: () =>
+    apiClient.get<{
+      success: boolean;
+      data: { authorizationUrl: string };
+    }>("/lead-sources/instagram/connect"),
 
   beginGoogleFormsOAuth: () =>
     apiClient.get<{

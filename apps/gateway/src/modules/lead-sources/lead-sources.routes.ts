@@ -15,6 +15,10 @@ leadSourcesRouter.get(
   LeadSourcesController.completeFacebookOAuth,
 );
 leadSourcesRouter.get(
+  "/instagram/callback",
+  LeadSourcesController.completeInstagramOAuth,
+);
+leadSourcesRouter.get(
   "/google/callback",
   LeadSourcesController.completeGoogleOAuth,
 );
@@ -41,6 +45,11 @@ leadSourcesRouter.get(
   "/facebook/connect",
   requireRole("admin"),
   LeadSourcesController.beginFacebookOAuth,
+);
+leadSourcesRouter.get(
+  "/instagram/connect",
+  requireRole("admin"),
+  LeadSourcesController.beginInstagramOAuth,
 );
 leadSourcesRouter.get(
   "/google/connect",

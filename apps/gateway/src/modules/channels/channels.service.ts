@@ -15,6 +15,9 @@ import {
   CreateEmailChannelInput,
   CreateWhatsAppChannelInput,
   CreateTelegramChannelInput,
+  CreateFacebookMessengerChannelInput,
+  CreateInstagramDmChannelInput,
+  CreateLinkedInChannelInput,
 } from "./channels.types";
 
 export interface TicketFollowupResult {
@@ -219,9 +222,181 @@ export class ChannelService {
     return channel;
   }
 
+  /**
+   * Create a Facebook Messenger channel for an organization.
+   */
+  static async createFacebookMessengerChannel(
+    organizationId: string,
+    input: CreateFacebookMessengerChannelInput,
+  ): Promise<IChannel> {
+    const existing = await Channel.findOne({ organizationId, type: "facebook_messenger" });
+    if (existing) {
+      throw new Error(
+        "A Facebook Messenger channel already exists for this organization. Delete it first to create a new one.",
+      );
+    }
 
+    const channel = await Channel.create({
+      organizationId,
+      type: "facebook_messenger" as ChannelType,
+      name: input.name,
+      isActive: true,
+      config: {
+        facebook_messenger: {
+          pageAccessToken: input.pageAccessToken.trim(),
+          pageId: input.pageId.trim(),
+          pageName: input.pageName || "",
+          appSecret: input.appSecret.trim(),
+          verificationStatus: "pending",
+        },
+      },
+    });
 
-  // ─── Read ────────────────────────────────────────────────────────────────────
+    const strategy = ChannelStrategyFactory.create("facebook_messenger");
+    const provisionResult = await strategy.provision(channel._id.toString(), channel.config);
+
+    if (!provisionResult.success) {
+      await Channel.findByIdAndDelete(channel._id);
+      throw new Error(provisionResult.error || "Failed to provision Facebook Messenger channel");
+    }
+
+    channel.config = provisionResult.updatedConfig;
+    await channel.save();
+
+    this.notifyChannelVerification(
+      organizationId,
+      "Facebook Messenger",
+      channel.config.facebook_messenger?.pageName || input.name,
+    ).catch((err) => {
+      logger.error(`[createFacebookMessengerChannel] Failed to send verification email: ${err.message}`);
+    });
+
+    logger.info("[ChannelService] Facebook Messenger channel created and provisioned", {
+      channelId: channel._id.toString(),
+      organizationId,
+      pageId: channel.config.facebook_messenger?.pageId,
+    });
+
+    return channel;
+  }
+
+  /**
+   * Create an Instagram DM channel for an organization.
+   */
+  static async createInstagramDmChannel(
+    organizationId: string,
+    input: CreateInstagramDmChannelInput,
+  ): Promise<IChannel> {
+    const existing = await Channel.findOne({ organizationId, type: "instagram_dm" });
+    if (existing) {
+      throw new Error(
+        "An Instagram DM channel already exists for this organization. Delete it first to create a new one.",
+      );
+    }
+
+    const channel = await Channel.create({
+      organizationId,
+      type: "instagram_dm" as ChannelType,
+      name: input.name,
+      isActive: true,
+      config: {
+        instagram_dm: {
+          instagramAccountId: input.instagramAccountId.trim(),
+          pageId: input.pageId.trim(),
+          pageAccessToken: input.pageAccessToken.trim(),
+          username: input.username || "",
+          appSecret: input.appSecret.trim(),
+          verificationStatus: "pending",
+        },
+      },
+    });
+
+    const strategy = ChannelStrategyFactory.create("instagram_dm");
+    const provisionResult = await strategy.provision(channel._id.toString(), channel.config);
+
+    if (!provisionResult.success) {
+      await Channel.findByIdAndDelete(channel._id);
+      throw new Error(provisionResult.error || "Failed to provision Instagram DM channel");
+    }
+
+    channel.config = provisionResult.updatedConfig;
+    await channel.save();
+
+    this.notifyChannelVerification(
+      organizationId,
+      "Instagram DM",
+      channel.config.instagram_dm?.username || input.name,
+    ).catch((err) => {
+      logger.error(`[createInstagramDmChannel] Failed to send verification email: ${err.message}`);
+    });
+
+    logger.info("[ChannelService] Instagram DM channel created and provisioned", {
+      channelId: channel._id.toString(),
+      organizationId,
+      instagramAccountId: channel.config.instagram_dm?.instagramAccountId,
+    });
+
+    return channel;
+  }
+
+  /**
+   * Create a LinkedIn channel for an organization.
+   */
+  static async createLinkedInChannel(
+    organizationId: string,
+    input: CreateLinkedInChannelInput,
+  ): Promise<IChannel> {
+    const existing = await Channel.findOne({ organizationId, type: "linkedin" });
+    if (existing) {
+      throw new Error(
+        "A LinkedIn channel already exists for this organization. Delete it first to create a new one.",
+      );
+    }
+
+    const channel = await Channel.create({
+      organizationId,
+      type: "linkedin" as ChannelType,
+      name: input.name,
+      isActive: true,
+      config: {
+        linkedin: {
+          memberUrn: input.memberUrn.trim(),
+          accessToken: input.accessToken.trim(),
+          pageUrn: input.pageUrn || "",
+          memberName: input.memberName || "",
+          appSecret: input.appSecret.trim(),
+          verificationStatus: "pending",
+        },
+      },
+    });
+
+    const strategy = ChannelStrategyFactory.create("linkedin");
+    const provisionResult = await strategy.provision(channel._id.toString(), channel.config);
+
+    if (!provisionResult.success) {
+      await Channel.findByIdAndDelete(channel._id);
+      throw new Error(provisionResult.error || "Failed to provision LinkedIn channel");
+    }
+
+    channel.config = provisionResult.updatedConfig;
+    await channel.save();
+
+    this.notifyChannelVerification(
+      organizationId,
+      "LinkedIn",
+      channel.config.linkedin?.memberName || input.name,
+    ).catch((err) => {
+      logger.error(`[createLinkedInChannel] Failed to send verification email: ${err.message}`);
+    });
+
+    logger.info("[ChannelService] LinkedIn channel created and provisioned", {
+      channelId: channel._id.toString(),
+      organizationId,
+      memberUrn: channel.config.linkedin?.memberUrn,
+    });
+
+    return channel;
+  }
 
   static async getChannel(organizationId: string): Promise<IChannel | null> {
     return Channel.findOne({ organizationId, type: "email" }).lean() as unknown as Promise<IChannel | null>;
@@ -233,6 +408,18 @@ export class ChannelService {
 
   static async getTelegramChannel(organizationId: string): Promise<IChannel | null> {
     return Channel.findOne({ organizationId, type: "telegram" }).lean() as unknown as Promise<IChannel | null>;
+  }
+
+  static async getFacebookMessengerChannel(organizationId: string): Promise<IChannel | null> {
+    return Channel.findOne({ organizationId, type: "facebook_messenger" }).lean() as unknown as Promise<IChannel | null>;
+  }
+
+  static async getInstagramDmChannel(organizationId: string): Promise<IChannel | null> {
+    return Channel.findOne({ organizationId, type: "instagram_dm" }).lean() as unknown as Promise<IChannel | null>;
+  }
+
+  static async getLinkedInChannel(organizationId: string): Promise<IChannel | null> {
+    return Channel.findOne({ organizationId, type: "linkedin" }).lean() as unknown as Promise<IChannel | null>;
   }
 
 

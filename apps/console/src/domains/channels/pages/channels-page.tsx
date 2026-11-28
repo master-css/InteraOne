@@ -24,17 +24,26 @@ import {
 } from "lucide-react";
 import {
   EmailIcon,
+  FacebookMessengerIcon,
+  InstagramDmIcon,
+  LinkedInIcon,
   TelegramIcon,
   WhatsAppIcon,
 } from "@/shared/ui/channel-icon";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
+  useCreateFacebookMessengerChannel,
+  useCreateInstagramDmChannel,
+  useCreateLinkedInChannel,
   useEmailChannel,
   useVerifyChannel,
   useDeleteChannel,
   useWhatsAppChannel,
   useTelegramChannel,
+  useFacebookMessengerChannel,
+  useInstagramDmChannel,
+  useLinkedInChannel,
   useUpdateEmailChannelAddresses,
   useConnectFacebookLeadAds,
   useDeleteLeadSource,
@@ -507,6 +516,12 @@ export function ChannelsPage() {
     useWhatsAppChannel();
   const { data: telegramChannel, isLoading: telegramLoading } =
     useTelegramChannel();
+  const { data: facebookMessengerChannel, isLoading: facebookMessengerLoading } =
+    useFacebookMessengerChannel();
+  const { data: instagramDmChannel, isLoading: instagramDmLoading } =
+    useInstagramDmChannel();
+  const { data: linkedinChannel, isLoading: linkedinLoading } =
+    useLinkedInChannel();
   const { data: leadSources = [], isLoading: leadSourcesLoading } =
     useLeadSources();
   const verifyMutation = useVerifyChannel();
@@ -515,6 +530,9 @@ export function ChannelsPage() {
   const syncFacebookFormsMutation = useSyncFacebookLeadForms();
   const updateLeadFormMutation = useUpdateLeadSourceForm();
   const deleteLeadSourceMutation = useDeleteLeadSource();
+  const createFacebookMessengerChannel = useCreateFacebookMessengerChannel();
+  const createInstagramDmChannel = useCreateInstagramDmChannel();
+  const createLinkedInChannel = useCreateLinkedInChannel();
 
   const [showDns, setShowDns] = useState(false);
   const [showEmailPanel, setShowEmailPanel] = useState(true);
@@ -525,10 +543,26 @@ export function ChannelsPage() {
 
   const [showTelegramInfo, setShowTelegramInfo] = useState(false);
   const [deleteTgConfirm, setDeleteTgConfirm] = useState(false);
+
+  const [showFacebookMessengerInfo, setShowFacebookMessengerInfo] =
+    useState(false);
+  const [deleteFbConfirm, setDeleteFbConfirm] = useState(false);
+
+  const [showInstagramDmInfo, setShowInstagramDmInfo] = useState(false);
+  const [deleteIgConfirm, setDeleteIgConfirm] = useState(false);
+
+  const [showLinkedInInfo, setShowLinkedInInfo] = useState(false);
+  const [deleteLiConfirm, setDeleteLiConfirm] = useState(false);
   const [deletingLeadSourceId, setDeletingLeadSourceId] = useState<string>();
   const [query, setQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState<
-    "email" | "whatsapp" | "telegram" | null
+    | "email"
+    | "whatsapp"
+    | "telegram"
+    | "facebook_messenger"
+    | "instagram_dm"
+    | "linkedin"
+    | null
   >(null);
 
   const handleVerify = () => {
@@ -569,6 +603,39 @@ export function ChannelsPage() {
     });
   };
 
+  const handleDeleteFacebookMessenger = () => {
+    if (!facebookMessengerChannel) return;
+    if (!deleteFbConfirm) {
+      setDeleteFbConfirm(true);
+      return;
+    }
+    deleteMutation.mutate(facebookMessengerChannel._id, {
+      onSuccess: () => setDeleteFbConfirm(false),
+    });
+  };
+
+  const handleDeleteInstagramDm = () => {
+    if (!instagramDmChannel) return;
+    if (!deleteIgConfirm) {
+      setDeleteIgConfirm(true);
+      return;
+    }
+    deleteMutation.mutate(instagramDmChannel._id, {
+      onSuccess: () => setDeleteIgConfirm(false),
+    });
+  };
+
+  const handleDeleteLinkedIn = () => {
+    if (!linkedinChannel) return;
+    if (!deleteLiConfirm) {
+      setDeleteLiConfirm(true);
+      return;
+    }
+    deleteMutation.mutate(linkedinChannel._id, {
+      onSuccess: () => setDeleteLiConfirm(false),
+    });
+  };
+
   const apiBase =
     import.meta.env.VITE_API_URL || "http://localhost:3002/api/v1";
   const hostBase = apiBase.replace(/\/api\/v1\/?$/, "");
@@ -576,6 +643,9 @@ export function ChannelsPage() {
     emailChannel,
     whatsappChannel,
     telegramChannel,
+    facebookMessengerChannel,
+    instagramDmChannel,
+    linkedinChannel,
   ].filter(Boolean).length;
   const facebookLeadSources = leadSources.filter(
     (source) => source.provider === "facebook_lead_ads",
@@ -623,6 +693,42 @@ export function ChannelsPage() {
       connected: Boolean(telegramChannel),
       loading: telegramLoading,
       connectPath: "/dashboard/channels/telegram",
+    },
+    {
+      id: "facebook_messenger" as const,
+      name: "Facebook Messenger",
+      brand: "Meta",
+      description:
+        "Receive and reply to Facebook Page messages from your inbox.",
+      benefit: "Reply to Messenger messages",
+      icon: FacebookMessengerIcon,
+      connected: Boolean(facebookMessengerChannel),
+      loading: facebookMessengerLoading,
+      connectPath: "/dashboard/channels/facebook-messenger",
+    },
+    {
+      id: "instagram_dm" as const,
+      name: "Instagram DM",
+      brand: "Meta",
+      description:
+        "Receive and reply to Instagram Direct Messages from your inbox.",
+      benefit: "Reply to Instagram DMs",
+      icon: InstagramDmIcon,
+      connected: Boolean(instagramDmChannel),
+      loading: instagramDmLoading,
+      connectPath: "/dashboard/channels/instagram-dm",
+    },
+    {
+      id: "linkedin" as const,
+      name: "LinkedIn",
+      brand: "LinkedIn",
+      description:
+        "Receive and reply to LinkedIn messages from your inbox.",
+      benefit: "Reply to LinkedIn messages",
+      icon: LinkedInIcon,
+      connected: Boolean(linkedinChannel),
+      loading: linkedinLoading,
+      connectPath: "/dashboard/channels/linkedin",
     },
   ];
   const shownChannels = channelCatalog.filter((channel) =>
@@ -1230,6 +1336,435 @@ export function ChannelsPage() {
               </span>
             </button>
           )}
+        </section>
+      )}
+
+      {/* Facebook Messenger Channel */}
+      {activeChannel === "facebook_messenger" && (
+        <section className="space-y-3" data-tour-id="page-channels-facebook-messenger-manage">
+          <div className="px-1">
+            <h2 className="text-base font-semibold text-foreground">
+              Facebook Messenger
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Receive and reply to Facebook Page messages from your inbox.
+            </p>
+          </div>
+
+          {facebookMessengerLoading ? (
+            <div className="rounded-2xl border border-border bg-card p-6 animate-pulse h-32" />
+          ) : facebookMessengerChannel ? (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
+                    <FacebookMessengerIcon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-foreground">
+                        {facebookMessengerChannel.name}
+                      </p>
+                      <VerificationBadge
+                        status={
+                          facebookMessengerChannel.config.facebook_messenger
+                            ?.verificationStatus ?? "verified"
+                        }
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      Page:{" "}
+                      {facebookMessengerChannel.config.facebook_messenger
+                        ?.pageName || "Facebook Page"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setShowFacebookMessengerInfo((p) => !p)
+                    }
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-toggle-facebook-messenger-info"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Connection Info
+                  </Button>
+                  {deleteFbConfirm ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleDeleteFacebookMessenger}
+                      disabled={deleteMutation.isPending}
+                      className="cursor-pointer"
+                      id="btn-confirm-delete-facebook-messenger"
+                    >
+                      {deleteMutation.isPending ? "Deleting…" : "Confirm Delete"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleDeleteFacebookMessenger}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                      id="btn-delete-facebook-messenger"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showFacebookMessengerInfo && (
+                <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3 text-xs">
+                  <p className="font-semibold text-sm">
+                    Facebook Messenger Connection Details
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Page ID
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {facebookMessengerChannel.config.facebook_messenger
+                          ?.pageId}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Page Access Token
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        ••••••••••••••••••••
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border space-y-2">
+                    <span className="text-muted-foreground font-medium block">
+                      Webhook Status
+                    </span>
+                    <div className="flex items-center gap-2 p-2 rounded bg-muted/65 font-mono">
+                      <span className="flex-1 truncate text-foreground/75">
+                        Active:{" "}
+                        {`${hostBase}/api/v1/channels/facebook-messenger/inbound/${facebookMessengerChannel._id}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/dashboard/channels/facebook-messenger")
+              }
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-500/35 hover:shadow-md sm:p-6"
+              id="btn-add-facebook-messenger-channel"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
+                <FacebookMessengerIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Connect Facebook Messenger
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add Page Access Token and we’ll configure the webhook for you.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
+                Connect{" "}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          )
+        }
+        </section>
+      )}
+
+      {/* Instagram DM Channel */}
+      {activeChannel === "instagram_dm" && (
+        <section className="space-y-3" data-tour-id="page-channels-instagram-dm-manage">
+          <div className="px-1">
+            <h2 className="text-base font-semibold text-foreground">
+              Instagram DM
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Receive and reply to Instagram Direct Messages from your inbox.
+            </p>
+          </div>
+
+          {instagramDmLoading ? (
+            <div className="rounded-2xl border border-border bg-card p-6 animate-pulse h-32" />
+          ) : instagramDmChannel ? (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/5">
+                    <InstagramDmIcon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-foreground">
+                        {instagramDmChannel.name}
+                      </p>
+                      <VerificationBadge
+                        status={
+                          instagramDmChannel.config.instagram_dm
+                            ?.verificationStatus ?? "verified"
+                        }
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      @{instagramDmChannel.config.instagram_dm?.username ||
+                      "Instagram"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowInstagramDmInfo((p) => !p)}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-toggle-instagram-dm-info"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Connection Info
+                  </Button>
+                  {deleteIgConfirm ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleDeleteInstagramDm}
+                      disabled={deleteMutation.isPending}
+                      className="cursor-pointer"
+                      id="btn-confirm-delete-instagram-dm"
+                    >
+                      {deleteMutation.isPending ? "Deleting…" : "Confirm Delete"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleDeleteInstagramDm}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                      id="btn-delete-instagram-dm"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showInstagramDmInfo && (
+                <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3 text-xs">
+                  <p className="font-semibold text-sm">
+                    Instagram DM Connection Details
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Instagram Account ID
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {instagramDmChannel.config.instagram_dm?.instagramAccountId}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Page Access Token
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        ••••••••••••••••••••
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border space-y-2">
+                    <span className="text-muted-foreground font-medium block">
+                      Webhook Status
+                    </span>
+                    <div className="flex items-center gap-2 p-2 rounded bg-muted/65 font-mono">
+                      <span className="flex-1 truncate text-foreground/75">
+                        Active:{" "}
+                        {`${hostBase}/api/v1/channels/instagram-dm/inbound/${instagramDmChannel._id}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/channels/instagram-dm")}
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-purple-500/35 hover:shadow-md sm:p-6"
+              id="btn-add-instagram-dm-channel"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/5">
+                <InstagramDmIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Connect Instagram DM
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add Page Access Token and we’ll configure the webhook for you.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-purple-600 dark:text-purple-400">
+                Connect{" "}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          )
+        }
+        </section>
+      )}
+
+      {/* LinkedIn Channel */}
+      {activeChannel === "linkedin" && (
+        <section className="space-y-3" data-tour-id="page-channels-linkedin-manage">
+          <div className="px-1">
+            <h2 className="text-base font-semibold text-foreground">
+              LinkedIn
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Receive and reply to LinkedIn messages from your inbox.
+            </p>
+          </div>
+
+          {linkedinLoading ? (
+            <div className="rounded-2xl border border-border bg-card p-6 animate-pulse h-32" />
+          ) : linkedinChannel ? (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
+                    <LinkedInIcon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-foreground">
+                        {linkedinChannel.name}
+                      </p>
+                      <VerificationBadge
+                        status={
+                          linkedinChannel.config.linkedin?.verificationStatus ??
+                          "verified"
+                        }
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      Member:{" "}
+                      {linkedinChannel.config.linkedin?.memberName ||
+                        "LinkedIn Member"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowLinkedInInfo((p) => !p)}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-toggle-linkedin-info"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Connection Info
+                  </Button>
+                  {deleteLiConfirm ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleDeleteLinkedIn}
+                      disabled={deleteMutation.isPending}
+                      className="cursor-pointer"
+                      id="btn-confirm-delete-linkedin"
+                    >
+                      {deleteMutation.isPending
+                        ? "Deleting…"
+                        : "Confirm Delete"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleDeleteLinkedIn}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                      id="btn-delete-linkedin"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showLinkedInInfo && (
+                <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3 text-xs">
+                  <p className="font-semibold text-sm">
+                    LinkedIn Connection Details
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Member URN
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {linkedinChannel.config.linkedin?.memberUrn}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Access Token
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        ••••••••••••••••••••
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t border-border space-y-2">
+                    <span className="text-muted-foreground font-medium block">
+                      Webhook Status
+                    </span>
+                    <div className="flex items-center gap-2 p-2 rounded bg-muted/65 font-mono">
+                      <span className="flex-1 truncate text-foreground/75">
+                        Active:{" "}
+                        {`${hostBase}/api/v1/channels/linkedin/inbound/${linkedinChannel._id}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/channels/linkedin")}
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-500/35 hover:shadow-md sm:p-6"
+              id="btn-add-linkedin-channel"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
+                <LinkedInIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Connect LinkedIn
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add LinkedIn Access Token and we’ll configure the webhook for you.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
+                Connect{" "}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          )
+        }
         </section>
       )}
 

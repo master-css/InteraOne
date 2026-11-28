@@ -8,6 +8,15 @@ import config from "@shared/infra/config";
 import MessageValidator from "sns-validator";
 import logger from "@shared/core/logger";
 import twilio from "twilio";
+import {
+  verifyFacebookMessengerSignature,
+} from "./strategies/FacebookMessengerChannelStrategy";
+import {
+  verifyInstagramDmSignature,
+} from "./strategies/InstagramDmChannelStrategy";
+import {
+  verifyLinkedInSignature,
+} from "./strategies/LinkedInChannelStrategy";
 
 const snsValidator = new MessageValidator();
 
@@ -31,6 +40,18 @@ const sanitizeChannel = (channel: any): any => {
   }
   if (obj.config?.telegram?.botToken) {
     obj.config.telegram.botToken = "********";
+  }
+  if (obj.config?.facebook_messenger?.pageAccessToken) {
+    obj.config.facebook_messenger.pageAccessToken = "********";
+    obj.config.facebook_messenger.appSecret = "********";
+  }
+  if (obj.config?.instagram_dm?.pageAccessToken) {
+    obj.config.instagram_dm.pageAccessToken = "********";
+    obj.config.instagram_dm.appSecret = "********";
+  }
+  if (obj.config?.linkedin?.accessToken) {
+    obj.config.linkedin.accessToken = "********";
+    obj.config.linkedin.appSecret = "********";
   }
   return obj;
 };
@@ -416,8 +437,6 @@ export class ChannelsController {
     });
   });
 
-
-
   /**
    * POST /channels/telegram/inbound/:channelId
    * Public endpoint — Telegram inbound webhook.
@@ -441,5 +460,196 @@ export class ChannelsController {
         error: err?.message,
       });
     });
+  });
+
+  /**
+   * POST /channels/facebook-messenger/inbound/:channelId
+   * Public endpoint — Facebook Messenger inbound webhook.
+   */
+  static handleFacebookMessengerInbound = asyncHandler(async (req: Request, res: Response) => {
+    const channelId = String(req.params.channelId);
+
+    const channel = await Channel.findById(channelId);
+    if (!channel || !channel.isActive || channel.type !== "facebook_messenger") {
+      logger.warn("[ChannelsController] Facebook Messenger Inbound: channel not found or inactive", { channelId });
+      return res.status(200).send("OK");
+    }
+
+    const cfg = channel.config.facebook_messenger;
+    const signature = req.headers["x-hub-signature-256"] as string;
+    if (cfg && cfg.appSecret) {
+      const rawBody = Buffer.from(JSON.stringify(req.body));
+      const verified = verifyFacebookMessengerSignature(rawBody, signature, cfg.appSecret);
+      if (!verified) {
+        logger.error("[ChannelsController] Facebook Messenger signature validation failed", { channelId });
+        return res.status(401).send("Invalid signature");
+      }
+    }
+
+    res.status(200).send("OK");
+    ChannelService.handleInbound(channelId, req.body).catch((err) => {
+      logger.error("[ChannelsController] handleFacebookMessengerInbound async processing failed", {
+        channelId,
+        error: err?.message,
+      });
+    });
+  });
+
+  /**
+   * POST /channels/instagram-dm/inbound/:channelId
+   * Public endpoint — Instagram DM inbound webhook.
+   */
+  static handleInstagramDmInbound = asyncHandler(async (req: Request, res: Response) => {
+    const channelId = String(req.params.channelId);
+
+    const channel = await Channel.findById(channelId);
+    if (!channel || !channel.isActive || channel.type !== "instagram_dm") {
+      logger.warn("[ChannelsController] Instagram DM Inbound: channel not found or inactive", { channelId });
+      return res.status(200).send("OK");
+    }
+
+    const cfg = channel.config.instagram_dm;
+    const signature = req.headers["x-hub-signature-256"] as string;
+    if (cfg && cfg.appSecret) {
+      const rawBody = Buffer.from(JSON.stringify(req.body));
+      const verified = verifyInstagramDmSignature(rawBody, signature, cfg.appSecret);
+      if (!verified) {
+        logger.error("[ChannelsController] Instagram DM signature validation failed", { channelId });
+        return res.status(401).send("Invalid signature");
+      }
+    }
+
+    res.status(200).send("OK");
+    ChannelService.handleInbound(channelId, req.body).catch((err) => {
+      logger.error("[ChannelsController] handleInstagramDmInbound async processing failed", {
+        channelId,
+        error: err?.message,
+      });
+    });
+  });
+
+  /**
+   * POST /channels/linkedin/inbound/:channelId
+   * Public endpoint — LinkedIn inbound webhook.
+   */
+  static handleLinkedInInbound = asyncHandler(async (req: Request, res: Response) => {
+    const channelId = String(req.params.channelId);
+
+    const channel = await Channel.findById(channelId);
+    if (!channel || !channel.isActive || channel.type !== "linkedin") {
+      logger.warn("[ChannelsController] LinkedIn Inbound: channel not found or inactive", { channelId });
+      return res.status(200).send("OK");
+    }
+
+    const cfg = channel.config.linkedin;
+    const signature = req.headers["x-linkedin-signature"] as string;
+    if (cfg && cfg.appSecret) {
+      const rawBody = Buffer.from(JSON.stringify(req.body));
+      const verified = verifyLinkedInSignature(rawBody, signature, cfg.appSecret);
+      if (!verified) {
+        logger.error("[ChannelsController] LinkedIn signature validation failed", { channelId });
+        return res.status(401).send("Invalid signature");
+      }
+    }
+
+    res.status(200).send("OK");
+    ChannelService.handleInbound(channelId, req.body).catch((err) => {
+      logger.error("[ChannelsController] handleLinkedInInbound async processing failed", {
+        channelId,
+        error: err?.message,
+      });
+    });
+  });
+
+  /**
+   * POST /channels/facebook-messenger
+   * Create and provision the organization's Facebook Messenger channel.
+   */
+  static createFacebookMessengerChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const { name, pageAccessToken, pageId, pageName, appSecret } = req.body;
+
+    const channel = await ChannelService.createFacebookMessengerChannel(activeOrganizationId, {
+      name,
+      pageAccessToken,
+      pageId,
+      pageName,
+      appSecret,
+    });
+
+    sendResponse(res, 201, true, "Facebook Messenger channel connected and verified successfully.", {
+      channel: sanitizeChannel(channel),
+    });
+  });
+
+  /**
+   * POST /channels/instagram-dm
+   * Create and provision the organization's Instagram DM channel.
+   */
+  static createInstagramDmChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const { name, instagramAccountId, pageId, pageAccessToken, username, appSecret } = req.body;
+
+    const channel = await ChannelService.createInstagramDmChannel(activeOrganizationId, {
+      name,
+      instagramAccountId,
+      pageId,
+      pageAccessToken,
+      username,
+      appSecret,
+    });
+
+    sendResponse(res, 201, true, "Instagram DM channel connected and verified successfully.", {
+      channel: sanitizeChannel(channel),
+    });
+  });
+
+  /**
+   * POST /channels/linkedin
+   * Create and provision the organization's LinkedIn channel.
+   */
+  static createLinkedInChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const { name, memberUrn, accessToken, pageUrn, memberName, appSecret } = req.body;
+
+    const channel = await ChannelService.createLinkedInChannel(activeOrganizationId, {
+      name,
+      memberUrn,
+      accessToken,
+      pageUrn,
+      memberName,
+      appSecret,
+    });
+
+    sendResponse(res, 201, true, "LinkedIn channel connected and verified successfully.", {
+      channel: sanitizeChannel(channel),
+    });
+  });
+
+  static getFacebookMessengerChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const channel = await ChannelService.getFacebookMessengerChannel(activeOrganizationId);
+    if (!channel) {
+      return sendError(res, 404, "No Facebook Messenger channel configured for this organization");
+    }
+    sendResponse(res, 200, true, "Facebook Messenger channel fetched", { channel: sanitizeChannel(channel) });
+  });
+
+  static getInstagramDmChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const channel = await ChannelService.getInstagramDmChannel(activeOrganizationId);
+    if (!channel) {
+      return sendError(res, 404, "No Instagram DM channel configured for this organization");
+    }
+    sendResponse(res, 200, true, "Instagram DM channel fetched", { channel: sanitizeChannel(channel) });
+  });
+
+  static getLinkedInChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const channel = await ChannelService.getLinkedInChannel(activeOrganizationId);
+    if (!channel) {
+      return sendError(res, 404, "No LinkedIn channel configured for this organization");
+    }
+    sendResponse(res, 200, true, "LinkedIn channel fetched", { channel: sanitizeChannel(channel) });
   });
 }

@@ -44,7 +44,8 @@ export class TelegramChannelStrategy implements IChannelStrategy {
 
       // 2. Register Webhook URL with Telegram programmatically
       // Webhook Endpoint URL: /api/v1/channels/telegram/inbound/:channelId
-      const webhookUrl = `${config.app.apiUrl}/api/v1/channels/telegram/inbound/${channelId}`;
+      // Must be publicly accessible HTTPS URL for Telegram to reach it.
+      const webhookUrl = `${config.app.webhookBaseUrl}/api/v1/channels/telegram/inbound/${channelId}`;
       logger.info(`[TelegramChannelStrategy] Registering webhook...`, { webhookUrl });
 
       const setWebhookRes = await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/setWebhook`, {
@@ -54,7 +55,9 @@ export class TelegramChannelStrategy implements IChannelStrategy {
       });
 
       if (!setWebhookRes.ok) {
-        throw new Error(`Failed to set Telegram webhook: status ${setWebhookRes.status}`);
+        throw new Error(
+          `Failed to set Telegram webhook: status ${setWebhookRes.status}. Ensure PUBLIC_WEBHOOK_URL or PUBLIC_API_URL is set to a publicly accessible HTTPS URL (e.g. ngrok or your domain).`,
+        );
       }
 
       const setWebhookData = await setWebhookRes.json() as any;

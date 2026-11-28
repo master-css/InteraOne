@@ -17,7 +17,7 @@ export interface AIJobData {
     email?: boolean;
     phone?: boolean;
   };
-  channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads";
+  channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads" | "facebook_messenger" | "instagram_dm" | "linkedin";
   aiEnabled?: boolean;
   subscriptionExpired?: boolean;
 }
@@ -117,7 +117,7 @@ export const assistQueue = new Queue<AssistJobData, void, string>(
 );
 
 export interface LeadSourceJobData {
-  provider: "facebook_lead_ads" | "google_forms";
+  provider: "facebook_lead_ads" | "instagram" | "google_forms";
   submissionId: string;
 }
 

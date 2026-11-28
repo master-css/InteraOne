@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
-export type ChannelType = "email" | "whatsapp" | "telegram";
+export type ChannelType = "email" | "whatsapp" | "telegram" | "facebook_messenger" | "instagram_dm" | "linkedin";
 export type ChannelVerificationStatus = "pending" | "verified" | "failed";
 
 export interface IDnsRecord {
@@ -53,12 +53,56 @@ export interface ITelegramChannelConfig {
   verificationStatus: ChannelVerificationStatus;
 }
 
+export interface IFacebookMessengerChannelConfig {
+  /** Facebook Page Access Token (long-lived) */
+  pageAccessToken: string;
+  /** Facebook Page ID */
+  pageId: string;
+  /** Facebook Page name */
+  pageName?: string;
+  /** App Secret for webhook signature verification */
+  appSecret: string;
+  /** Verification status */
+  verificationStatus: ChannelVerificationStatus;
+}
 
+export interface IInstagramDmChannelConfig {
+  /** Instagram Business Account ID */
+  instagramAccountId: string;
+  /** Linked Facebook Page ID */
+  pageId: string;
+  /** Page Access Token (used to call Instagram Graph API) */
+  pageAccessToken: string;
+  /** Instagram Business account username */
+  username?: string;
+  /** App Secret for webhook signature verification */
+  appSecret: string;
+  /** Verification status */
+  verificationStatus: ChannelVerificationStatus;
+}
+
+export interface ILinkedInChannelConfig {
+  /** LinkedIn Member URN (e.g. urn:li:member:12345678) */
+  memberUrn: string;
+  /** LinkedIn access token */
+  accessToken: string;
+  /** LinkedIn page/company URN (optional, for company pages) */
+  pageUrn?: string;
+  /** LinkedIn member name */
+  memberName?: string;
+  /** App Secret for webhook signature verification */
+  appSecret: string;
+  /** Verification status */
+  verificationStatus: ChannelVerificationStatus;
+}
 
 export interface IChannelConfig {
   email?: IEmailChannelConfig;
   whatsapp?: IWhatsAppChannelConfig;
   telegram?: ITelegramChannelConfig;
+  facebook_messenger?: IFacebookMessengerChannelConfig;
+  instagram_dm?: IInstagramDmChannelConfig;
+  linkedin?: ILinkedInChannelConfig;
 }
 
 export interface IChannel extends Document {
@@ -109,7 +153,7 @@ const channelSchema = new Schema<IChannel>(
     },
     type: {
       type: String,
-      enum: ["email", "whatsapp", "telegram"],
+      enum: ["email", "whatsapp", "telegram", "facebook_messenger", "instagram_dm", "linkedin"],
       required: true,
     },
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -138,6 +182,59 @@ const channelSchema = new Schema<IChannel>(
           {
             botToken: { type: String, required: true, trim: true },
             botUsername: { type: String, trim: true },
+            verificationStatus: {
+              type: String,
+              enum: ["pending", "verified", "failed"],
+              default: "verified",
+            },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
+      facebook_messenger: {
+        type: new Schema(
+          {
+            pageAccessToken: { type: String, required: true, trim: true },
+            pageId: { type: String, required: true, trim: true },
+            pageName: { type: String, trim: true },
+            appSecret: { type: String, required: true, trim: true },
+            verificationStatus: {
+              type: String,
+              enum: ["pending", "verified", "failed"],
+              default: "verified",
+            },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
+      instagram_dm: {
+        type: new Schema(
+          {
+            instagramAccountId: { type: String, required: true, trim: true },
+            pageId: { type: String, required: true, trim: true },
+            pageAccessToken: { type: String, required: true, trim: true },
+            username: { type: String, trim: true },
+            appSecret: { type: String, required: true, trim: true },
+            verificationStatus: {
+              type: String,
+              enum: ["pending", "verified", "failed"],
+              default: "verified",
+            },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
+      linkedin: {
+        type: new Schema(
+          {
+            memberUrn: { type: String, required: true, trim: true },
+            accessToken: { type: String, required: true, trim: true },
+            pageUrn: { type: String, trim: true },
+            memberName: { type: String, trim: true },
+            appSecret: { type: String, required: true, trim: true },
             verificationStatus: {
               type: String,
               enum: ["pending", "verified", "failed"],

@@ -31,6 +31,23 @@ export interface FacebookLead {
   field_data?: FacebookFieldData[];
 }
 
+export interface InstagramBusinessAccount {
+  id: string;
+  username: string;
+  name?: string;
+  profilePictureUrl?: string;
+  accessToken: string;
+  pageId?: string;
+}
+
+export interface InstagramComment {
+  id: string;
+  text: string;
+  createdTime?: string;
+  author?: { id: string; username?: string; name?: string };
+  isHidden?: boolean;
+}
+
 export interface NormalizedLead {
   provider: "facebook_lead_ads";
   externalSubmissionId: string;

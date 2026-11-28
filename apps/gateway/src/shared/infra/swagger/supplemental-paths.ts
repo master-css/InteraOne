@@ -86,6 +86,7 @@ const groups: Array<{ tag: string; prefixes: string[]; role: string; operations:
     operations: [
       { method: "get", path: "", summary: "List lead sources" },
       { method: "get", path: "/facebook/connect", summary: "Begin Facebook authorization", role: "admin" },
+      { method: "get", path: "/instagram/connect", summary: "Begin Instagram authorization", role: "admin" },
       { method: "get", path: "/google/connect", summary: "Begin Google authorization", role: "admin" },
       { method: "get", path: "/google-calendar/connect", summary: "Begin Google Calendar authorization", role: "admin" },
       { method: "get", path: "/google-tasks/connect", summary: "Begin Google Tasks authorization", role: "admin" },

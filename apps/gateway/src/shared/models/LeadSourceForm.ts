@@ -1,5 +1,5 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
-type LeadFormProvider = "facebook_lead_ads" | "google_forms";
+type LeadFormProvider = "facebook_lead_ads" | "instagram" | "google_forms";
 
 export interface ILeadSourceFormDefaults {
   ownerId?: Types.ObjectId | null;
@@ -41,7 +41,7 @@ const leadSourceFormSchema = new Schema<ILeadSourceForm>(
     },
     provider: {
       type: String,
-      enum: ["facebook_lead_ads", "google_forms"],
+      enum: ["facebook_lead_ads", "instagram", "google_forms"],
       required: true,
     },
     externalFormId: { type: String, required: true, trim: true },

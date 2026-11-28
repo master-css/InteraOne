@@ -83,6 +83,30 @@ channelsRouter.post(
   ChannelsController.handleTelegramInbound,
 );
 
+// ── Public: Facebook Messenger inbound webhook ─────────────────────────────────
+
+channelsRouter.post(
+  "/facebook-messenger/inbound/:channelId",
+  express.json(),
+  ChannelsController.handleFacebookMessengerInbound,
+);
+
+// ── Public: Instagram DM inbound webhook ───────────────────────────────────────
+
+channelsRouter.post(
+  "/instagram-dm/inbound/:channelId",
+  express.json(),
+  ChannelsController.handleInstagramDmInbound,
+);
+
+// ── Public: LinkedIn inbound webhook ───────────────────────────────────────────
+
+channelsRouter.post(
+  "/linkedin/inbound/:channelId",
+  express.json(),
+  ChannelsController.handleLinkedInInbound,
+);
+
 // ── All other routes require authenticated user ───────────────────────────────
 channelsRouter.use(authenticate, resolveOrganization);
 
@@ -274,6 +298,157 @@ channelsRouter.post(
   requireRole("admin"),
   validateRequest(channelsSchema.createTelegramChannel),
   ChannelsController.createTelegramChannel,
+);
+
+/**
+ * @openapi
+ * /channels/facebook-messenger:
+ *   post:
+ *     summary: Configure and provision a new Facebook Messenger channel
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - pageAccessToken
+ *               - pageId
+ *               - appSecret
+ *             properties:
+ *               name:
+ *                 type: string
+ *               pageAccessToken:
+ *                 type: string
+ *               pageId:
+ *                 type: string
+ *               pageName:
+ *                 type: string
+ *               appSecret:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Facebook Messenger channel configured successfully
+ */
+channelsRouter.post(
+  "/facebook-messenger",
+  requireRole("admin"),
+  validateRequest(channelsSchema.createFacebookMessengerChannel),
+  ChannelsController.createFacebookMessengerChannel,
+);
+
+/**
+ * @openapi
+ * /channels/instagram-dm:
+ *   post:
+ *     summary: Configure and provision a new Instagram DM channel
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - instagramAccountId
+ *               - pageId
+ *               - pageAccessToken
+ *               - appSecret
+ *             properties:
+ *               name:
+ *                 type: string
+ *               instagramAccountId:
+ *                 type: string
+ *               pageId:
+ *                 type: string
+ *               pageAccessToken:
+ *                 type: string
+ *               username:
+ *                 type: string
+ *               appSecret:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Instagram DM channel configured successfully
+ */
+channelsRouter.post(
+  "/instagram-dm",
+  requireRole("admin"),
+  validateRequest(channelsSchema.createInstagramDmChannel),
+  ChannelsController.createInstagramDmChannel,
+);
+
+/**
+ * @openapi
+ * /channels/linkedin:
+ *   get:
+ *     summary: Get organization's LinkedIn channel details
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: LinkedIn channel config details retrieved
+ *       404:
+ *         description: No active LinkedIn channel configured
+ */
+channelsRouter.get(
+  "/linkedin",
+  ChannelsController.getLinkedInChannel,
+);
+
+/**
+ * @openapi
+ * /channels/linkedin:
+ *   post:
+ *     summary: Configure and provision a new LinkedIn channel
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - memberUrn
+ *               - accessToken
+ *               - appSecret
+ *             properties:
+ *               name:
+ *                 type: string
+ *               memberUrn:
+ *                 type: string
+ *               accessToken:
+ *                 type: string
+ *               pageUrn:
+ *                 type: string
+ *               memberName:
+ *                 type: string
+ *               appSecret:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: LinkedIn channel configured successfully
+ */
+channelsRouter.post(
+  "/linkedin",
+  requireRole("admin"),
+  validateRequest(channelsSchema.createLinkedInChannel),
+  ChannelsController.createLinkedInChannel,
 );
 
 /**

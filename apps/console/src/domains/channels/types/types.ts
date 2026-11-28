@@ -1,4 +1,4 @@
-export type ChannelType = "email" | "whatsapp" | "telegram";
+export type ChannelType = "email" | "whatsapp" | "telegram" | "facebook_messenger" | "instagram_dm" | "linkedin";
 export type ChannelVerificationStatus = "pending" | "verified" | "failed";
 
 export interface DnsRecord {
@@ -33,6 +33,32 @@ export interface TelegramChannelConfig {
   verificationStatus: ChannelVerificationStatus;
 }
 
+export interface FacebookMessengerChannelConfig {
+  pageAccessToken: string;
+  pageId: string;
+  pageName?: string;
+  appSecret: string;
+  verificationStatus: ChannelVerificationStatus;
+}
+
+export interface InstagramDmChannelConfig {
+  instagramAccountId: string;
+  pageId: string;
+  pageAccessToken: string;
+  username?: string;
+  appSecret: string;
+  verificationStatus: ChannelVerificationStatus;
+}
+
+export interface LinkedInChannelConfig {
+  memberUrn: string;
+  accessToken: string;
+  pageUrn?: string;
+  memberName?: string;
+  appSecret: string;
+  verificationStatus: ChannelVerificationStatus;
+}
+
 export interface Channel {
   _id: string;
   organizationId: string;
@@ -43,6 +69,9 @@ export interface Channel {
     email?: EmailChannelConfig;
     whatsapp?: WhatsAppChannelConfig;
     telegram?: TelegramChannelConfig;
+    facebook_messenger?: FacebookMessengerChannelConfig;
+    instagram_dm?: InstagramDmChannelConfig;
+    linkedin?: LinkedInChannelConfig;
   };
   createdAt: string;
   updatedAt: string;

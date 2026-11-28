@@ -15,6 +15,7 @@ import {
 import { leadSourceQueue } from "@shared/infra/queue";
 import logger from "@shared/core/logger";
 import { FacebookLeadAdsAdapter } from "./facebook-lead-ads.adapter";
+import { InstagramAdapter } from "./instagram.adapter";
 import {
   GoogleFormsAdapter,
   type GoogleCredentials,
@@ -84,6 +85,7 @@ export class LeadSourcesService {
   // Injects provider adapters so external API behavior remains isolated and testable.
   constructor(
     private readonly facebook = new FacebookLeadAdsAdapter(),
+    private readonly instagram = new InstagramAdapter(),
     private readonly google = new GoogleFormsAdapter(),
     private readonly googleCalendar = new GoogleCalendarAdapter(),
     private readonly googleTasks = new GoogleTasksAdapter(),
@@ -103,6 +105,106 @@ export class LeadSourcesService {
     });
 
     return { authorizationUrl: this.facebook.getAuthorizationUrl(state) };
+  }
+
+  // Creates a verified OAuth state and returns the Instagram authorization URL.
+  async beginInstagramOAuth(organizationId: string, userId: string) {
+    this.assertInstagramConfigured();
+    const state = randomBytes(32).toString("base64url");
+    const redirectUri = `${config.app.clientUrl}/dashboard/integrations`;
+    await FacebookOAuthState.create({
+      stateHash: hashState(state),
+      organizationId: new Types.ObjectId(organizationId),
+      userId: new Types.ObjectId(userId),
+      redirectUri,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    });
+
+    return { authorizationUrl: this.instagram.getAuthorizationUrl(state) };
+  }
+
+  // Completes Instagram OAuth, connects linked Instagram Business accounts,
+  // and subscribes them to comment/message webhook events.
+  async completeInstagramOAuth(code: string, state: string) {
+    const oauthState = await FacebookOAuthState.findOneAndDelete({
+      stateHash: hashState(state),
+      expiresAt: { $gt: new Date() },
+    });
+    if (!oauthState)
+      throw new Error("Instagram OAuth state is invalid or expired");
+
+    const token = await this.instagram.exchangeCodeForLongLivedToken(code);
+    const accounts = await this.instagram.listInstagramBusinessAccounts(
+      token.accessToken,
+    );
+    if (!accounts.length) {
+      throw new Error(
+        "No Instagram Business accounts found. Convert your Instagram account to a Professional/Business account and link it to a Facebook Page you manage, then reconnect Instagram.",
+      );
+    }
+
+    const connected: string[] = [];
+    const errors: Array<{ accountId: string; message: string }> = [];
+    const tokenExpiresAt = token.expiresIn
+      ? new Date(Date.now() + token.expiresIn * 1000)
+      : null;
+
+    for (const account of accounts) {
+      try {
+        if (account.pageId) {
+          await this.instagram.subscribePage(
+            account.pageId,
+            account.accessToken,
+          );
+        }
+        const connection = await LeadSourceConnection.findOneAndUpdate(
+          {
+            organizationId: oauthState.organizationId,
+            provider: "instagram",
+            externalAccountId: account.id,
+          },
+          {
+            $set: {
+              name: account.name || account.username,
+              status: "active",
+              credentialsCiphertext: encryptCredential(account.accessToken),
+              tokenExpiresAt,
+              lastError: null,
+              metadata: {
+                username: account.username,
+                pageId: account.pageId,
+                profilePictureUrl: account.profilePictureUrl,
+              },
+            },
+            $setOnInsert: { createdBy: oauthState.userId },
+          },
+          { upsert: true, returnDocument: "after" },
+        );
+        await this.syncInstagramComments(connection._id.toString());
+        connected.push(account.id);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Connection failed";
+        errors.push({ accountId: account.id, message });
+        logger.error("[LeadSources] Instagram account connection failed", {
+          accountId: account.id,
+          organizationId: oauthState.organizationId.toString(),
+          error: message,
+        });
+      }
+    }
+
+    if (!connected.length) {
+      throw new Error(
+        errors[0]?.message || "No Instagram accounts could be connected",
+      );
+    }
+
+    return {
+      redirectUri: oauthState.redirectUri,
+      connected,
+      errors,
+    };
   }
 
   // Completes Facebook OAuth, connects accessible Pages, and synchronizes their forms.
@@ -512,6 +614,80 @@ export class LeadSourcesService {
       .then((items) => items.map(serializeForm));
   }
 
+  // Synchronizes recent Instagram comments for a connected Instagram account.
+  async syncInstagramComments(connectionId: string, organizationId?: string) {
+    const query: Record<string, unknown> = { _id: connectionId };
+    if (organizationId) query.organizationId = organizationId;
+    const connection = await LeadSourceConnection.findOne(query).select(
+      "+credentialsCiphertext",
+    );
+    if (!connection)
+      throw new Error("Instagram lead source connection not found");
+    if (connection.status !== "active")
+      throw new Error("Connection is not active");
+
+    const accessToken = decryptCredential(connection.credentialsCiphertext);
+    const instagramAccountId = connection.externalAccountId;
+
+    const media = await this.instagram.listMedia(
+      instagramAccountId,
+      accessToken,
+    );
+
+    const comments: Array<{
+      id: string;
+      text: string;
+      createdTime?: string;
+      author?: { id: string; username?: string; name?: string };
+    }> = [];
+    for (const item of media) {
+      try {
+        const mediaComments = await this.instagram.listComments(
+          item.id,
+          accessToken,
+        );
+        comments.push(...mediaComments);
+      } catch {
+        // Skip media we cannot read comments for
+      }
+    }
+
+    // Instagram comments are surfaced as lightweight lead-like records so
+    // agents can act on them from the same lead-source inbox.
+    if (comments.length) {
+      await LeadSourceForm.bulkWrite(
+        comments.map((comment) => ({
+          updateOne: {
+            filter: {
+              connectionId: connection._id,
+              externalFormId: comment.id,
+            },
+            update: {
+              $set: { externalFormName: `Comment by ${comment.author?.username || "unknown"}` },
+              $setOnInsert: {
+                organizationId: connection.organizationId,
+                provider: "instagram",
+                status: "active",
+                fieldMappings: {},
+                defaults: {
+                  tags: ["instagram-comment"],
+                  lifecycleStage: "new",
+                  leadStatus: "needs_review",
+                  createOpportunity: false,
+                },
+              },
+            },
+            upsert: true,
+          },
+        })),
+      );
+    }
+    return LeadSourceForm.find({ connectionId: connection._id })
+      .sort({ externalFormName: 1 })
+      .lean()
+      .then((items) => items.map(serializeForm));
+  }
+
   // Dispatches form synchronization to the adapter matching the connection provider.
   async syncForms(connectionId: string, organizationId?: string) {
     const connection = await LeadSourceConnection.findOne({
@@ -519,9 +695,13 @@ export class LeadSourcesService {
       ...(organizationId ? { organizationId } : {}),
     }).select("provider");
     if (!connection) throw new Error("Lead source connection not found");
-    return connection.provider === "google_forms"
-      ? this.syncGoogleForms(connectionId, organizationId)
-      : this.syncFacebookForms(connectionId, organizationId);
+    if (connection.provider === "google_forms") {
+      return this.syncGoogleForms(connectionId, organizationId);
+    }
+    if (connection.provider === "instagram") {
+      return this.syncInstagramComments(connectionId, organizationId);
+    }
+    return this.syncFacebookForms(connectionId, organizationId);
   }
 
   // Refreshes Google credentials and synchronizes discoverable Forms locally.
@@ -635,6 +815,21 @@ export class LeadSourcesService {
         });
       }
     }
+
+    if (connection.provider === "instagram") {
+      try {
+        await this.instagram.unsubscribePage(
+          connection.externalAccountId,
+          decryptCredential(connection.credentialsCiphertext),
+        );
+      } catch (error) {
+        logger.warn("[LeadSources] Could not unsubscribe Instagram Page", {
+          connectionId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
     await LeadSourceForm.deleteMany({ connectionId: connection._id });
     await connection.deleteOne();
   }
@@ -767,6 +962,23 @@ export class LeadSourcesService {
     if (missing.length) {
       throw new Error(
         `Facebook Lead Ads is not configured: ${missing.join(", ")}`,
+      );
+    }
+  }
+
+  // Verifies that Instagram OAuth and encryption settings are configured.
+  private assertInstagramConfigured() {
+    const missing = [
+      ["META_APP_ID", config.leadSources.instagram.appId],
+      ["META_APP_SECRET", config.leadSources.instagram.appSecret],
+      ["META_WEBHOOK_VERIFY_TOKEN", config.leadSources.instagram.verifyToken],
+      ["LEAD_SOURCE_ENCRYPTION_KEY", config.leadSources.encryptionKey],
+    ]
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
+    if (missing.length) {
+      throw new Error(
+        `Instagram is not configured: ${missing.join(", ")}`,
       );
     }
   }

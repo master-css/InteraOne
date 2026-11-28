@@ -20,6 +20,7 @@ import {
   GoogleCalendarLogo,
   GoogleFormsLogo,
   GoogleTasksLogo,
+  InstagramLogo,
 } from "@/shared/ui/integration-icon";
 import { DeleteConfirmDialog } from "@/shared/components/delete-confirm-dialog";
 import {
@@ -34,6 +35,7 @@ import {
   useConnectGoogleCalendar,
   useConnectGoogleForms,
   useConnectGoogleTasks,
+  useConnectInstagram,
   useDeleteLeadSource,
   useLeadSources,
   useSyncFacebookLeadForms,
@@ -47,6 +49,7 @@ import { useComposioConnections } from "../hooks/use-composio";
 
 type Provider =
   | "facebook_lead_ads"
+  | "instagram"
   | "google_forms"
   | "google_calendar"
   | "google_tasks";
@@ -60,6 +63,15 @@ const providers = [
       "Send instant-form submissions directly into your CRM as qualified contacts.",
     benefit: "Capture leads automatically",
     icon: FacebookLogo,
+  },
+  {
+    id: "instagram" as const,
+    name: "Instagram Business",
+    brand: "Meta",
+    description:
+      "Connect your Instagram Business account to bring comments and messages into your CRM inbox.",
+    benefit: "Reply to Instagram comments and DMs",
+    icon: InstagramLogo,
   },
   {
     id: "google_forms" as const,
@@ -332,6 +344,7 @@ function ConnectedSource({
 export function IntegrationsPage() {
   const { data: leadSources = [] } = useLeadSources();
   const connectFacebook = useConnectFacebookLeadAds();
+  const connectInstagram = useConnectInstagram();
   const connectGoogle = useConnectGoogleForms();
   const connectGoogleCalendar = useConnectGoogleCalendar();
   const connectGoogleTasks = useConnectGoogleTasks();
@@ -350,6 +363,7 @@ export function IntegrationsPage() {
 
   const params = new URLSearchParams(window.location.search);
   const facebookResult = params.get("facebook");
+  const instagramResult = params.get("instagram");
   const googleResult = params.get("google");
   const googleCalendarResult = params.get("googleCalendar");
   const googleTasksResult = params.get("googleTasks");
@@ -376,18 +390,21 @@ export function IntegrationsPage() {
 
   const connect = (provider: Provider) => {
     if (provider === "facebook_lead_ads") return connectFacebook.mutate();
+    if (provider === "instagram") return connectInstagram.mutate();
     if (provider === "google_forms") return connectGoogle.mutate();
     if (provider === "google_calendar") return connectGoogleCalendar.mutate();
     return connectGoogleTasks.mutate();
   };
   const isConnecting = (provider: Provider) => {
     if (provider === "facebook_lead_ads") return connectFacebook.isPending;
+    if (provider === "instagram") return connectInstagram.isPending;
     if (provider === "google_forms") return connectGoogle.isPending;
     if (provider === "google_calendar") return connectGoogleCalendar.isPending;
     return connectGoogleTasks.isPending;
   };
   const connectionError = (provider: Provider) => {
     if (provider === "facebook_lead_ads") return connectFacebook.error;
+    if (provider === "instagram") return connectInstagram.error;
     if (provider === "google_forms") return connectGoogle.error;
     if (provider === "google_calendar") return connectGoogleCalendar.error;
     return connectGoogleTasks.error;
@@ -468,6 +485,18 @@ export function IntegrationsPage() {
           <ResultBanner
             success={false}
             text={`Facebook could not be connected.${oauthError ? ` ${oauthError}` : ""}`}
+          />
+        )}
+        {instagramResult === "connected" && (
+          <ResultBanner
+            success
+            text="Instagram Business connected successfully."
+          />
+        )}
+        {instagramResult === "error" && (
+          <ResultBanner
+            success={false}
+            text={`Instagram could not be connected.${oauthError ? ` ${oauthError}` : ""}`}
           />
         )}
         {googleResult === "connected" && (

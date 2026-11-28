@@ -3,6 +3,9 @@ import { IChannelStrategy } from "./IChannelStrategy";
 import { EmailChannelStrategy } from "../strategies/EmailChannelStrategy";
 import { WhatsAppChannelStrategy } from "../strategies/WhatsAppChannelStrategy";
 import { TelegramChannelStrategy } from "../strategies/TelegramChannelStrategy";
+import { FacebookMessengerChannelStrategy } from "../strategies/FacebookMessengerChannelStrategy";
+import { InstagramDmChannelStrategy } from "../strategies/InstagramDmChannelStrategy";
+import { LinkedInChannelStrategy } from "../strategies/LinkedInChannelStrategy";
 import { EmailProviderAdapterFactory } from "../adapters/EmailProviderAdapterFactory";
 
 /**
@@ -24,6 +27,15 @@ export class ChannelStrategyFactory {
 
       case "telegram":
         return new TelegramChannelStrategy();
+
+      case "facebook_messenger":
+        return new FacebookMessengerChannelStrategy();
+
+      case "instagram_dm":
+        return new InstagramDmChannelStrategy();
+
+      case "linkedin":
+        return new LinkedInChannelStrategy();
 
       default:
         throw new Error(`ChannelStrategyFactory: unknown channel type "${type}"`);

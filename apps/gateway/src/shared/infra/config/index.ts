@@ -9,6 +9,7 @@ interface Config {
     clientUrl: string;
     mode: "cloud" | "self-host";
     apiUrl: string;
+    webhookBaseUrl: string;
     allowedDomains: string[];
     threads: {
       tlsMode: "on-demand" | "external" | "disabled";
@@ -62,6 +63,14 @@ interface Config {
   leadSources: {
     encryptionKey?: string;
     facebook: {
+      appId?: string;
+      appSecret?: string;
+      verifyToken?: string;
+      redirectUri?: string;
+      graphApiVersion: string;
+      oauthScopes: string[];
+    };
+    instagram: {
       appId?: string;
       appSecret?: string;
       verifyToken?: string;
@@ -187,6 +196,10 @@ const config: Config = {
         ? "cloud"
         : "self-host",
     apiUrl: process.env.PUBLIC_API_URL || "http://localhost:3002",
+    webhookBaseUrl:
+      process.env.PUBLIC_WEBHOOK_URL ||
+      process.env.PUBLIC_API_URL ||
+      "http://localhost:3002",
     allowedDomains: (
       process.env.ALLOWED_DOMAINS ||
       process.env.ALLOWED_DOMAIN ||
@@ -244,6 +257,20 @@ const config: Config = {
       oauthScopes: (
         process.env.META_OAUTH_SCOPES ||
         "leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_ads,pages_manage_metadata"
+      )
+        .split(",")
+        .map((scope) => scope.trim())
+        .filter(Boolean),
+    },
+    instagram: {
+      appId: process.env.META_APP_ID,
+      appSecret: process.env.META_APP_SECRET,
+      verifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN,
+      redirectUri: process.env.META_REDIRECT_URI,
+      graphApiVersion: process.env.META_GRAPH_API_VERSION || "v26.0",
+      oauthScopes: (
+        process.env.INSTAGRAM_OAUTH_SCOPES ||
+        "instagram_basic,instagram_content_publish,instagram_manage_comments,instagram_manage_insights,pages_show_list,pages_read_engagement,pages_manage_metadata"
       )
         .split(",")
         .map((scope) => scope.trim())

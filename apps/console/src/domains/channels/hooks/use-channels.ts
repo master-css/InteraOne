@@ -10,6 +10,9 @@ import type {
   CreateEmailChannelPayload,
   CreateTelegramChannelPayload,
   CreateWhatsAppChannelPayload,
+  CreateFacebookMessengerChannelPayload,
+  CreateInstagramDmChannelPayload,
+  CreateLinkedInChannelPayload,
 } from "../api/channels.api";
 import type { Channel, ChannelListResponse } from "../types/types";
 
@@ -102,6 +105,13 @@ export const useWhatsAppChannel = () => useChannelByType("whatsapp");
 
 export const useTelegramChannel = () => useChannelByType("telegram");
 
+export const useFacebookMessengerChannel = () =>
+  useChannelByType("facebook_messenger");
+
+export const useInstagramDmChannel = () => useChannelByType("instagram_dm");
+
+export const useLinkedInChannel = () => useChannelByType("linkedin");
+
 export const useCreateEmailChannel = () => {
   const queryClient = useQueryClient();
   const scope = getChannelScope();
@@ -141,6 +151,54 @@ export const useCreateTelegramChannel = () => {
   return useMutation({
     mutationFn: (payload: CreateTelegramChannelPayload) =>
       channelsApi.createTelegramChannel(payload),
+    onSuccess: (response) => {
+      if (response.data?.channel) {
+        upsertCachedChannel(queryClient, scope, response.data.channel);
+      }
+    },
+    onSettled: () => invalidateChannelList(queryClient, scope),
+  });
+};
+
+export const useCreateFacebookMessengerChannel = () => {
+  const queryClient = useQueryClient();
+  const scope = getChannelScope();
+
+  return useMutation({
+    mutationFn: (payload: CreateFacebookMessengerChannelPayload) =>
+      channelsApi.createFacebookMessengerChannel(payload),
+    onSuccess: (response) => {
+      if (response.data?.channel) {
+        upsertCachedChannel(queryClient, scope, response.data.channel);
+      }
+    },
+    onSettled: () => invalidateChannelList(queryClient, scope),
+  });
+};
+
+export const useCreateInstagramDmChannel = () => {
+  const queryClient = useQueryClient();
+  const scope = getChannelScope();
+
+  return useMutation({
+    mutationFn: (payload: CreateInstagramDmChannelPayload) =>
+      channelsApi.createInstagramDmChannel(payload),
+    onSuccess: (response) => {
+      if (response.data?.channel) {
+        upsertCachedChannel(queryClient, scope, response.data.channel);
+      }
+    },
+    onSettled: () => invalidateChannelList(queryClient, scope),
+  });
+};
+
+export const useCreateLinkedInChannel = () => {
+  const queryClient = useQueryClient();
+  const scope = getChannelScope();
+
+  return useMutation({
+    mutationFn: (payload: CreateLinkedInChannelPayload) =>
+      channelsApi.createLinkedInChannel(payload),
     onSuccess: (response) => {
       if (response.data?.channel) {
         upsertCachedChannel(queryClient, scope, response.data.channel);
@@ -243,6 +301,14 @@ const useInvalidateLeadSources = () => {
 export const useConnectFacebookLeadAds = () =>
   useMutation({
     mutationFn: () => channelsApi.beginFacebookLeadAdsOAuth(),
+    onSuccess: (response) => {
+      window.location.assign(response.data.authorizationUrl);
+    },
+  });
+
+export const useConnectInstagram = () =>
+  useMutation({
+    mutationFn: () => channelsApi.beginInstagramOAuth(),
     onSuccess: (response) => {
       window.location.assign(response.data.authorizationUrl);
     },

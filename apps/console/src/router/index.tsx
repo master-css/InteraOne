@@ -41,6 +41,9 @@ import { CustomActionEditorPage } from "@/domains/custom-actions/pages/custom-ac
 import { EmailChannelSetupPage } from "@/domains/channels/pages/email-channel-setup";
 import { WhatsAppChannelSetupPage } from "@/domains/channels/pages/whatsapp-channel-setup";
 import { TelegramChannelSetupPage } from "@/domains/channels/pages/telegram-channel-setup";
+import { FacebookMessengerChannelSetupPage } from "@/domains/channels/pages/facebook-messenger-channel-setup";
+import { InstagramDmChannelSetupPage } from "@/domains/channels/pages/instagram-dm-channel-setup";
+import { LinkedInChannelSetupPage } from "@/domains/channels/pages/linkedin-channel-setup";
 import { AcceptInvitePage } from "@/domains/auth/pages/accept-invite/page";
 import { PipelinePage } from "@/domains/crm/pages/pipeline-page";
 import { DealDetailsPage } from "@/domains/crm/pages/deal-details-page";
@@ -385,6 +388,36 @@ const router = createBrowserRouter([
       <ProtectedRoute requiredRole="admin">
         <DashboardLayout>
           <TelegramChannelSetupPage />
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/channels/facebook-messenger",
+    element: (
+      <ProtectedRoute requiredRole="admin">
+        <DashboardLayout>
+          <FacebookMessengerChannelSetupPage />
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/channels/instagram-dm",
+    element: (
+      <ProtectedRoute requiredRole="admin">
+        <DashboardLayout>
+          <InstagramDmChannelSetupPage />
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/channels/linkedin",
+    element: (
+      <ProtectedRoute requiredRole="admin">
+        <DashboardLayout>
+          <LinkedInChannelSetupPage />
         </DashboardLayout>
       </ProtectedRoute>
     ),
